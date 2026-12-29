@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Калькулятор",
+    "slug": "calculator",
+    "version": "1.0.0",
+    "orientation": "default",
+    "android": {
+      "package": "com.matveyuu.calculator"
+    }
+  }
+}
