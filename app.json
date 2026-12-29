@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Калькулятор",
-    "slug": "calculator",
+    "slug": "eacalc",
     "version": "1.0.0",
     "orientation": "default",
     "android": {
