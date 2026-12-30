@@ -42,19 +42,31 @@
     position: relative; z-index: 2;
     display: flex; flex-direction: column; align-items: flex-end;
     padding: 0 10px 20px; min-height: 140px; justify-content: flex-end;
+    overflow: hidden;
   }
   .expression {
     color: #c8d6ff; font-weight: 300; font-size: 44px;
     text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: font-size 0.12s ease;
   }
   .live-result {
     color: #7f8fb8; font-weight: 300; font-size: 30px;
     margin-top: 4px; text-align: right;
+    transition: font-size 0.12s ease;
   }
   .display {
     color: #fff; font-weight: 200; font-size: 76px;
     text-shadow: 0 0 12px rgba(80,150,255,0.7);
     text-align: right; white-space: nowrap; overflow: hidden;
+    transition: font-size 0.12s ease;
+    will-change: transform, font-size;
+  }
+  .display.pop { animation: digitPop 0.16s ease-out; }
+  .live-result.pop { animation: digitPop 0.16s ease-out; }
+  @keyframes digitPop {
+    0% { transform: scale(0.92); opacity: 0.6; }
+    60% { transform: scale(1.03); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
   }
   .display.blood, .live-result.blood {
     color: #ff1a1a;
@@ -75,15 +87,16 @@
     border: 1px solid rgba(255,255,255,0.10);
     background: rgba(22,22,26,0.95);
     box-shadow: 0 6px 10px rgba(0,0,0,0.5);
-    transition: transform 0.08s, box-shadow 0.08s;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s;
     position: relative; overflow: hidden;
+    will-change: transform;
   }
   .btn::before {
     content: ''; position: absolute; top: 2px; left: 8px; right: 8px;
     height: 45%; border-radius: 39px;
     background: rgba(255,255,255,0.14); pointer-events: none;
   }
-  .btn:active { transform: scale(0.9); }
+  .btn.pressed { transform: scale(0.88); }
   .btn.dark { background: rgba(22,22,26,0.95); }
   .btn.blue {
     background: rgba(0,122,255,0.92);
@@ -128,7 +141,6 @@
 
   @media (max-width: 400px) {
     .btn-wrap { height: 68px; }
-    .display { font-size: 60px; }
     .expression { font-size: 34px; }
     .live-result { font-size: 24px; }
     .btn-text { font-size: 26px; }
@@ -246,6 +258,23 @@
     }
   }
 
+  function fitFont() {
+    const len = formatNumber(display).length;
+    const maxW = displayEl.parentElement.clientWidth - 20;
+    let size = 76;
+    if (len > 8) size = 64;
+    if (len > 10) size = 54;
+    if (len > 12) size = 44;
+    if (len > 14) size = 36;
+
+    displayEl.style.fontSize = size + 'px';
+    const w = displayEl.scrollWidth;
+    if (w > maxW) {
+      const k = maxW / w;
+      displayEl.style.fontSize = Math.max(20, Math.floor(size * k)) + 'px';
+    }
+  }
+
   function updateLive() {
     if (prev === null || !op) {
       liveResult = '';
@@ -258,31 +287,42 @@
         liveResult = res === 'Ошибка' ? 'Ошибка' : '= ' + formatNumber(res);
       }
     }
-    render();
+    render(true);
   }
 
-  function render() {
+  function pop(el) {
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    requestAnimationFrame(() => el.classList.add('pop'));
+  }
+
+  function render(animatePop = false) {
     if (expression !== '') {
       expressionEl.style.display = 'block';
       expressionEl.textContent = waiting ? expression : expression + ' ' + formatNumber(display);
       displayEl.style.display = 'none';
+      liveResultEl.style.display = liveResult !== '' ? 'block' : 'none';
+      if (liveResult !== '') {
+        liveResultEl.textContent = liveResult;
+        if (animatePop) pop(liveResultEl);
+      }
+      liveResultEl.classList.toggle('blood', is666(liveResult.replace(/[^0-9]/g, '')));
     } else {
       expressionEl.style.display = 'none';
       displayEl.style.display = 'block';
       displayEl.textContent = formatNumber(display);
+      fitFont();
+      if (animatePop) pop(displayEl);
+
+      liveResultEl.style.display = liveResult !== '' ? 'block' : 'none';
+      if (liveResult !== '') {
+        liveResultEl.textContent = liveResult;
+        if (animatePop) pop(liveResultEl);
+      }
+      liveResultEl.classList.toggle('blood', is666(liveResult.replace(/[^0-9]/g, '')));
     }
 
-    if (liveResult !== '') {
-      liveResultEl.style.display = 'block';
-      liveResultEl.textContent = liveResult;
-    } else {
-      liveResultEl.style.display = 'none';
-    }
-
-    const displayIs666 = is666(display);
-    const liveIs666 = is666(liveResult.replace(/[^0-9]/g, ''));
-    displayEl.classList.toggle('blood', displayIs666);
-    liveResultEl.classList.toggle('blood', liveIs666);
+    displayEl.classList.toggle('blood', is666(display));
   }
 
   function inputDigit(d) {
@@ -327,7 +367,7 @@
     prev = null;
     op = null;
     waiting = false;
-    render();
+    render(true);
   }
 
   function percent() {
@@ -382,7 +422,7 @@
     prev = null;
     op = null;
     waiting = true;
-    render();
+    render(true);
   }
 
   function renderHistory() {
@@ -404,7 +444,7 @@
         liveResult = '';
         prev = null; op = null; waiting = true;
         closeDrawer();
-        render();
+        render(true);
       });
     });
   }
@@ -429,6 +469,14 @@
   overlayEl.addEventListener('click', closeDrawer);
 
   document.querySelectorAll('[data-action]').forEach(btn => {
+    const press = () => btn.classList.add('pressed');
+    const release = () => btn.classList.remove('pressed');
+
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+
     btn.addEventListener('click', () => {
       const action = btn.dataset.action;
       if (action === 'digit') inputDigit(btn.dataset.val);
@@ -480,6 +528,7 @@
     el.style.width = size + 'px';
     el.style.height = size + 'px';
     el.style.opacity = (0.35 + Math.random() * 0.45).toFixed(2);
+    el.style.left = Math.random() * 100 + '%';
     snowContainer.appendChild(el);
     flakes.push({
       el,
