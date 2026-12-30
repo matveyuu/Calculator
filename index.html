@@ -11,7 +11,6 @@
     background: #050508; overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     user-select: none;
-    touch-action: manipulation;
   }
   #app {
     position: relative; width: 100%; height: 100%;
@@ -48,18 +47,16 @@
   .expression {
     color: #c8d6ff; font-weight: 300; font-size: 44px;
     text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    transition: font-size 0.12s ease;
   }
   .live-result {
     color: #7f8fb8; font-weight: 300; font-size: 30px;
-    margin-top: 4px; text-align: right;
-    transition: font-size 0.12s ease;
+    margin-top: 4px; text-align: right; white-space: nowrap; overflow: hidden;
   }
   .display {
     color: #fff; font-weight: 200; font-size: 76px;
     text-shadow: 0 0 12px rgba(80,150,255,0.7);
     text-align: right; white-space: nowrap; overflow: hidden;
-    transition: font-size 0.12s ease;
+    transition: font-size 0.1s linear;
     will-change: transform, font-size;
   }
   .display.pop { animation: digitPop 0.16s ease-out; }
@@ -88,10 +85,9 @@
     border: 1px solid rgba(255,255,255,0.10);
     background: rgba(22,22,26,0.95);
     box-shadow: 0 6px 10px rgba(0,0,0,0.5);
-    transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
     position: relative; overflow: hidden;
     will-change: transform;
-    touch-action: manipulation;
   }
   .btn::before {
     content: ''; position: absolute; top: 2px; left: 8px; right: 8px;
@@ -260,20 +256,15 @@
     }
   }
 
+  // Плавное уменьшение шрифта: подгоняем под ширину контейнера
   function fitFont() {
-    const len = formatNumber(display).length;
     const maxW = displayEl.parentElement.clientWidth - 20;
-    let size = 76;
-    if (len > 8) size = 64;
-    if (len > 10) size = 54;
-    if (len > 12) size = 44;
-    if (len > 14) size = 36;
-
-    displayEl.style.fontSize = size + 'px';
+    displayEl.style.fontSize = '76px';
     const w = displayEl.scrollWidth;
     if (w > maxW) {
       const k = maxW / w;
-      displayEl.style.fontSize = Math.max(20, Math.floor(size * k)) + 'px';
+      const newSize = Math.max(18, Math.floor(76 * k));
+      displayEl.style.fontSize = newSize + 'px';
     }
   }
 
@@ -470,14 +461,17 @@
   });
   overlayEl.addEventListener('click', closeDrawer);
 
-  // Быстрый отклик кнопок: touchstart для мгновенного нажатия, без залипания
+  // Кнопки: как в прошлой версии — click + pointerdown для визуала
   document.querySelectorAll('[data-action]').forEach(btn => {
-    let pressed = false;
+    const press = () => btn.classList.add('pressed');
+    const release = () => btn.classList.remove('pressed');
 
-    const press = (e) => {
-      if (pressed) return;
-      pressed = true;
-      btn.classList.add('pressed');
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+
+    btn.addEventListener('click', () => {
       const action = btn.dataset.action;
       if (action === 'digit') inputDigit(btn.dataset.val);
       else if (action === 'dot') inputDot();
@@ -486,24 +480,7 @@
       else if (action === 'percent') percent();
       else if (action === 'op') chooseOp(btn.dataset.op);
       else if (action === 'equals') equals();
-    };
-
-    const release = () => {
-      pressed = false;
-      btn.classList.remove('pressed');
-    };
-
-    btn.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      press(e);
-    }, { passive: false });
-    btn.addEventListener('touchend', release);
-    btn.addEventListener('touchcancel', release);
-
-    // Для мыши/ПК
-    btn.addEventListener('mousedown', press);
-    btn.addEventListener('mouseup', release);
-    btn.addEventListener('mouseleave', release);
+    });
   });
 
   // Свайп влево по всему экрану — закрыть историю
