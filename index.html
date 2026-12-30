@@ -42,23 +42,18 @@
     position: relative; z-index: 2;
     display: flex; flex-direction: column; align-items: flex-end;
     padding: 0 10px 20px; min-height: 140px; justify-content: flex-end;
-    overflow: hidden;
+    overflow: hidden; width: 100%;
   }
-  .expression {
-    color: #c8d6ff; font-weight: 300; font-size: 44px;
-    text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .expression, .live-result, .display {
+    text-align: right; white-space: nowrap; overflow: hidden;
+    max-width: 100%; width: 100%;
     transition: font-size 0.12s ease;
   }
-  .live-result {
-    color: #7f8fb8; font-weight: 300; font-size: 30px;
-    margin-top: 4px; text-align: right;
-    transition: font-size 0.12s ease;
-  }
+  .expression { color: #c8d6ff; font-weight: 300; font-size: 44px; }
+  .live-result { color: #7f8fb8; font-weight: 300; font-size: 30px; margin-top: 4px; }
   .display {
     color: #fff; font-weight: 200; font-size: 76px;
     text-shadow: 0 0 12px rgba(80,150,255,0.7);
-    text-align: right; white-space: nowrap; overflow: hidden;
-    transition: font-size 0.12s ease;
     will-change: transform, font-size;
   }
   .display.pop { animation: digitPop 0.16s ease-out; }
@@ -88,8 +83,7 @@
     background: rgba(22,22,26,0.95);
     box-shadow: 0 6px 10px rgba(0,0,0,0.5);
     transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s;
-    position: relative; overflow: hidden;
-    will-change: transform;
+    position: relative; overflow: hidden; will-change: transform;
   }
   .btn::before {
     content: ''; position: absolute; top: 2px; left: 8px; right: 8px;
@@ -141,8 +135,6 @@
 
   @media (max-width: 400px) {
     .btn-wrap { height: 68px; }
-    .expression { font-size: 34px; }
-    .live-result { font-size: 24px; }
     .btn-text { font-size: 26px; }
   }
 </style>
@@ -225,6 +217,71 @@
   const drawerEl = document.getElementById('drawer');
   const overlayEl = document.getElementById('overlay');
   const historyBtn = document.getElementById('historyBtn');
+
+  // === ASMR-звук клавиатуры ===
+  let audioCtx = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {}
+  }
+
+  function playClickPart(freq, q, volume, duration) {
+    const now = audioCtx.currentTime;
+
+    const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.5);
+    }
+
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    const noiseFilter = audioCtx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = freq;
+    noiseFilter.Q.value = q;
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(volume, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(audioCtx.destination);
+    noise.start(now);
+    noise.stop(now + duration);
+
+    const osc = audioCtx.createOscillator();
+    const oscGain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq * 0.5, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.7, now + duration * 0.5);
+
+    oscGain.gain.setValueAtTime(volume * 0.35, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(oscGain);
+    oscGain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function playPress() {
+    initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    playClickPart(2800, 1.2, 0.18, 0.045);
+  }
+
+  function playRelease() {
+    if (!audioCtx) return;
+    playClickPart(3800, 2.0, 0.08, 0.03);
+  }
 
   function formatNumber(n) {
     if (n === 'Ошибка' || n === null || n === undefined) return n;
@@ -469,8 +526,14 @@
   overlayEl.addEventListener('click', closeDrawer);
 
   document.querySelectorAll('[data-action]').forEach(btn => {
-    const press = () => btn.classList.add('pressed');
-    const release = () => btn.classList.remove('pressed');
+    const press = () => {
+      btn.classList.add('pressed');
+      playPress();
+    };
+    const release = () => {
+      btn.classList.remove('pressed');
+      playRelease();
+    };
 
     btn.addEventListener('pointerdown', press);
     btn.addEventListener('pointerup', release);
@@ -544,7 +607,6 @@
     const now = Date.now();
     const dt = (now - last) / 16.67;
     last = now;
-    const W = window.innerWidth;
     const H = window.innerHeight;
     flakes.forEach(f => {
       f.y += f.speed * dt * 3;
