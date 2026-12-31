@@ -68,22 +68,6 @@
     100% { transform: scale(1); opacity: 1; }
   }
 
-  /* Радужная 333 */
-  .display.rainbow, .live-result.rainbow {
-    background: linear-gradient(90deg, #ff0000, #ff8000, #ffff00, #00ff00, #00ffff, #0066ff, #a000ff, #ff0000);
-    background-size: 300% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-shadow: none;
-    animation: rainbowShift 2s linear infinite;
-    filter: drop-shadow(0 0 12px rgba(255,255,255,0.35));
-  }
-  @keyframes rainbowShift {
-    0% { background-position: 0% 50%; }
-    100% { background-position: 300% 50%; }
-  }
-
   .row { display: flex; margin-bottom: 14px; position: relative; z-index: 2; }
   .btn-wrap { flex: 1; margin: 0 5px; height: 78px; cursor: pointer; display: flex; }
   .btn-wrap.wide { flex: 2; }
@@ -209,6 +193,26 @@
   .snow-mode .check { color: #4da3ff; font-weight: 700; opacity: 0; transition: opacity 0.2s; }
   .snow-mode.active .check { opacity: 1; }
 
+  .clear-btn {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(255,60,60,0.10);
+    border: 1px solid rgba(255,60,60,0.25);
+    color: #ff6b6b;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .clear-btn:active { transform: scale(0.97); background: rgba(255,60,60,0.18); }
+  .clear-btn.confirm {
+    background: rgba(255,60,60,0.25);
+    border-color: rgba(255,60,60,0.6);
+    color: #fff;
+  }
+
   .back-btn {
     margin-top: auto; padding: 14px; border-radius: 16px;
     background: rgba(255,255,255,0.06);
@@ -304,6 +308,7 @@
     </div>
     <div class="title-line"></div>
     <div class="history-list" id="historyList"></div>
+    <div class="clear-btn" id="clearHistoryBtn">Очистить историю</div>
   </div>
 
   <div class="panel hidden" id="settingsPanel">
@@ -362,6 +367,8 @@
 (function() {
   const MAX_DIGITS = 15;
   const MAX_DECIMALS = 8;
+  const HISTORY_KEY = 'calc_history_v1';
+  const SNOW_KEY = 'calc_snow_mode_v1';
 
   let display = '0';
   let expression = '';
@@ -382,6 +389,7 @@
   const historyPanel = document.getElementById('historyPanel');
   const settingsPanel = document.getElementById('settingsPanel');
   const backBtn = document.getElementById('backBtn');
+  const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
   let audioCtx = null;
   function initAudio() {
@@ -444,7 +452,6 @@
     return str.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
   function countDigits(str) { return str.replace(/[^0-9]/g, '').length; }
-  function is333(val) { return String(val).replace(/\s/g, '') === '333'; }
   function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
   function calculate(a, b, operator) {
@@ -505,7 +512,6 @@
         liveResultEl.textContent = liveResult;
         if (animatePop) pop(liveResultEl);
       }
-      liveResultEl.classList.toggle('rainbow', is333(liveResult.replace(/[^0-9]/g, '')));
     } else {
       expressionEl.style.display = 'none';
       displayEl.style.display = 'block';
@@ -518,9 +524,7 @@
         liveResultEl.textContent = liveResult;
         if (animatePop) pop(liveResultEl);
       }
-      liveResultEl.classList.toggle('rainbow', is333(liveResult.replace(/[^0-9]/g, '')));
     }
-    displayEl.classList.toggle('rainbow', is333(display));
   }
 
   function inputDigit(d) {
@@ -595,17 +599,33 @@
     const timeLabel = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     history.unshift({ expr: fullExpr, result: String(result), time: timeLabel });
     if (history.length > 100) history.pop();
+    saveHistory();
     renderHistory();
     expression = ''; liveResult = ''; display = String(result);
     prev = null; op = null; waiting = true;
     render(true);
   }
 
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {}
+  }
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) history = parsed;
+      }
+    } catch (e) {}
+  }
+
   function renderHistory() {
     if (history.length === 0) {
       historyListEl.innerHTML = '<div class="empty-text">Здесь появится история<br>вычислений</div>';
+      clearHistoryBtn.style.display = 'none';
       return;
     }
+    clearHistoryBtn.style.display = 'block';
     historyListEl.innerHTML = history.map((item, i) =>
       '<div class="history-item" data-index="' + i + '">' +
         '<div class="history-expr">' + item.expr + '</div>' +
@@ -623,6 +643,27 @@
       });
     });
   }
+
+  let clearConfirmTimeout = null;
+  clearHistoryBtn.addEventListener('click', () => {
+    if (clearHistoryBtn.classList.contains('confirm')) {
+      history = [];
+      saveHistory();
+      renderHistory();
+      clearHistoryBtn.classList.remove('confirm');
+      clearHistoryBtn.textContent = 'Очистить историю';
+      clearTimeout(clearConfirmTimeout);
+      vibrate(15);
+    } else {
+      clearHistoryBtn.classList.add('confirm');
+      clearHistoryBtn.textContent = 'Нажмите ещё раз';
+      vibrate(8);
+      clearConfirmTimeout = setTimeout(() => {
+        clearHistoryBtn.classList.remove('confirm');
+        clearHistoryBtn.textContent = 'Очистить историю';
+      }, 2000);
+    }
+  });
 
   function openDrawer(panel = 'history') {
     drawerEl.classList.add('visible');
@@ -703,12 +744,30 @@
   }
   requestAnimationFrame(snowTick);
 
+  function setSnowMode(mode) {
+    snowMode = mode;
+    try { localStorage.setItem(SNOW_KEY, mode); } catch (e) {}
+    document.querySelectorAll('.snow-mode').forEach(x => {
+      x.classList.toggle('active', x.dataset.snow === mode);
+    });
+    createSnow();
+  }
+
+  function loadSnowMode() {
+    try {
+      const saved = localStorage.getItem(SNOW_KEY);
+      if (saved === 'slow' || saved === 'medium' || saved === 'storm') {
+        snowMode = saved;
+      }
+    } catch (e) {}
+    document.querySelectorAll('.snow-mode').forEach(x => {
+      x.classList.toggle('active', x.dataset.snow === snowMode);
+    });
+  }
+
   document.querySelectorAll('.snow-mode').forEach(el => {
     el.addEventListener('click', () => {
-      document.querySelectorAll('.snow-mode').forEach(x => x.classList.remove('active'));
-      el.classList.add('active');
-      snowMode = el.dataset.snow;
-      createSnow();
+      setSnowMode(el.dataset.snow);
       vibrate(10);
     });
   });
@@ -777,6 +836,8 @@
   resizeOrbs();
   window.addEventListener('resize', resizeOrbs);
 
+  loadHistory();
+  loadSnowMode();
   render();
   renderHistory();
   createSnow();
