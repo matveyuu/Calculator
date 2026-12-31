@@ -67,14 +67,21 @@
     60% { transform: scale(1.03); opacity: 1; }
     100% { transform: scale(1); opacity: 1; }
   }
-  .display.blood, .live-result.blood {
-    color: #ff1a1a;
-    text-shadow: 0 0 30px #ff0000, 0 0 60px #ff0000;
-    animation: bloodPulse 1.2s infinite ease-in-out;
+
+  /* Радужная 333 */
+  .display.rainbow, .live-result.rainbow {
+    background: linear-gradient(90deg, #ff0000, #ff8000, #ffff00, #00ff00, #00ffff, #0066ff, #a000ff, #ff0000);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    animation: rainbowShift 2s linear infinite;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.35));
   }
-  @keyframes bloodPulse {
-    0%, 100% { color: #ff1a1a; text-shadow: 0 0 16px #ff0000; }
-    50% { color: #ff7b7b; text-shadow: 0 0 40px #ff0000; }
+  @keyframes rainbowShift {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 300% 50%; }
   }
 
   .row { display: flex; margin-bottom: 14px; position: relative; z-index: 2; }
@@ -142,10 +149,7 @@
   #settingsPanel { transform: translateX(40px); }
   #settingsPanel:not(.hidden) { transform: translateX(0); }
 
-  .panel-header {
-    display: flex; align-items: center; gap: 10px;
-    margin-bottom: 14px;
-  }
+  .panel-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
   .panel-header-icon {
     width: 34px; height: 34px; border-radius: 10px;
     background: rgba(0,122,255,0.18);
@@ -153,10 +157,7 @@
     color: #4da3ff;
   }
   .panel-header-icon svg { width: 18px; height: 18px; }
-  .panel-title {
-    color: #fff; font-size: 20px; font-weight: 700;
-    letter-spacing: 0.3px;
-  }
+  .panel-title { color: #fff; font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
   .title-line {
     height: 1px;
     background: linear-gradient(90deg, rgba(77,163,255,0.5), rgba(77,163,255,0));
@@ -167,44 +168,29 @@
   .history-list::-webkit-scrollbar { width: 3px; }
   .history-list::-webkit-scrollbar-thumb { background: rgba(77,163,255,0.3); border-radius: 3px; }
   .history-item {
-    padding: 14px 16px;
-    border-radius: 16px;
+    padding: 14px 16px; border-radius: 16px;
     background: rgba(255,255,255,0.035);
     border: 1px solid rgba(255,255,255,0.06);
-    margin-bottom: 10px;
-    cursor: pointer;
+    margin-bottom: 10px; cursor: pointer;
     transition: background 0.2s, border 0.2s, transform 0.15s;
   }
-  .history-item:active {
-    transform: scale(0.98);
-    background: rgba(0,122,255,0.12);
-    border-color: rgba(120,190,255,0.35);
-  }
+  .history-item:active { transform: scale(0.98); background: rgba(0,122,255,0.12); border-color: rgba(120,190,255,0.35); }
   .history-expr { color: #e8eefc; font-size: 16px; font-weight: 500; word-break: break-all; }
-  .history-result { color: #4da3ff; font-size: 20px; font-weight: 700; margin-top: 4px; }
   .history-time { color: #5b6275; font-size: 11px; margin-top: 4px; letter-spacing: 0.3px; }
-  .empty-text {
-    color: #5b6275; font-size: 15px; text-align: center;
-    padding: 40px 20px; line-height: 1.5;
-  }
+  .empty-text { color: #5b6275; font-size: 15px; text-align: center; padding: 40px 20px; line-height: 1.5; }
 
-  .settings-section {
-    margin-top: 6px;
-  }
+  .settings-section { margin-top: 6px; }
   .settings-label {
     color: #8b94ad; font-size: 13px; font-weight: 600;
-    text-transform: uppercase; letter-spacing: 1px;
-    margin-bottom: 12px;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;
   }
   .snow-modes { display: flex; flex-direction: column; gap: 10px; }
   .snow-mode {
-    padding: 14px 16px;
-    border-radius: 16px;
+    padding: 14px 16px; border-radius: 16px;
     background: rgba(255,255,255,0.035);
     border: 1px solid rgba(255,255,255,0.06);
     color: #e8eefc; font-size: 16px; font-weight: 500;
-    cursor: pointer;
-    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center;
     transition: background 0.2s, border 0.2s, transform 0.15s;
   }
   .snow-mode:active { transform: scale(0.98); }
@@ -216,9 +202,7 @@
   .snow-mode-left { display: flex; align-items: center; gap: 12px; }
   .snow-dot {
     width: 10px; height: 10px; border-radius: 50%;
-    background: #4da3ff;
-    box-shadow: 0 0 10px #4da3ff;
-    opacity: 0.4;
+    background: #4da3ff; box-shadow: 0 0 10px #4da3ff; opacity: 0.4;
   }
   .snow-mode.active .snow-dot { opacity: 1; }
   .snow-desc { color: #5b6275; font-size: 12px; margin-top: 2px; font-weight: 400; }
@@ -226,9 +210,7 @@
   .snow-mode.active .check { opacity: 1; }
 
   .back-btn {
-    margin-top: auto;
-    padding: 14px;
-    border-radius: 16px;
+    margin-top: auto; padding: 14px; border-radius: 16px;
     background: rgba(255,255,255,0.06);
     border: 1px solid rgba(255,255,255,0.10);
     color: #fff; font-size: 16px; font-weight: 600;
@@ -462,7 +444,7 @@
     return str.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
   function countDigits(str) { return str.replace(/[^0-9]/g, '').length; }
-  function is666(val) { return String(val).replace(/\s/g, '') === '666'; }
+  function is333(val) { return String(val).replace(/\s/g, '') === '333'; }
   function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
   function calculate(a, b, operator) {
@@ -523,7 +505,7 @@
         liveResultEl.textContent = liveResult;
         if (animatePop) pop(liveResultEl);
       }
-      liveResultEl.classList.toggle('blood', is666(liveResult.replace(/[^0-9]/g, '')));
+      liveResultEl.classList.toggle('rainbow', is333(liveResult.replace(/[^0-9]/g, '')));
     } else {
       expressionEl.style.display = 'none';
       displayEl.style.display = 'block';
@@ -536,9 +518,9 @@
         liveResultEl.textContent = liveResult;
         if (animatePop) pop(liveResultEl);
       }
-      liveResultEl.classList.toggle('blood', is666(liveResult.replace(/[^0-9]/g, '')));
+      liveResultEl.classList.toggle('rainbow', is333(liveResult.replace(/[^0-9]/g, '')));
     }
-    displayEl.classList.toggle('blood', is666(display));
+    displayEl.classList.toggle('rainbow', is333(display));
   }
 
   function inputDigit(d) {
